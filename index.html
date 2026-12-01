@@ -89,6 +89,33 @@
     .panel-header h1 { font-size: 18px; color: #0f172a; }
     .panel-header p { font-size: 12px; color: #64748b; margin-top: 4px; }
 
+    /* 사용자 이름 입력줄 */
+    .user-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .user-row label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      white-space: nowrap;
+    }
+    #user-name-input {
+      flex: 1;
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    #user-name-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      background: #ffffff;
+    }
+
     /* 파일 업로드 버튼 스타일 */
     .upload-box {
       display: flex;
@@ -238,8 +265,13 @@
   <!-- 오른쪽: 사이드바 패널 -->
   <aside id="side-panel">
     <div class="panel-header">
-      <h1>PPT 자동화 에이전트 사무실</h1>
+      <h1 id="office-title">PPT 자동화 에이전트 사무실</h1>
       <p>캐릭터를 클릭하거나 PPT·엑셀 파일을 올려 보세요</p>
+    </div>
+
+    <div class="user-row">
+      <label for="user-name-input">사용자</label>
+      <input type="text" id="user-name-input" placeholder="이름을 입력하세요 (예: 주영)" maxlength="20" />
     </div>
 
     <div class="upload-wrap">
@@ -277,6 +309,35 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script>
+    // =========================================================================
+    // [0. 사용자 이름 관리] 입력값 저장 및 사무실 제목·말풍선 연동
+    // =========================================================================
+    const userNameInput = document.getElementById('user-name-input');
+    const officeTitleEl = document.getElementById('office-title');
+    let currentUserName = localStorage.getItem('agent_office_user_name') || '';
+    userNameInput.value = currentUserName;
+
+    function getUserHonorific() {
+      return currentUserName ? `${currentUserName} 님` : '사용자님';
+    }
+
+    function applyUserName(name) {
+      currentUserName = name.trim();
+      localStorage.setItem('agent_office_user_name', currentUserName);
+      officeTitleEl.textContent = currentUserName
+        ? `${currentUserName} 님의 에이전트 사무실`
+        : 'PPT 자동화 에이전트 사무실';
+      // 총괄 기본 대사도 사용자 이름 반영
+      const leadObj = agentObjects['lead'];
+      if (leadObj && !document.getElementById('file-input').files.length) {
+        const greeting = `${getUserHonorific()}, 전체 작업 순서와 예외를 조율해요`;
+        leadObj.data.speech = greeting;
+        leadObj.bubbleEl.textContent = greeting;
+      }
+    }
+
+    userNameInput.addEventListener('input', (e) => applyUserName(e.target.value));
+
     // =========================================================================
     // [1. 데이터 설계] 사무실의 모든 캐릭터 정보와 카메라 좌표를 한곳에서 관리
     // =========================================================================
@@ -480,6 +541,9 @@
 
       agentObjects[agent.id] = { group, armPivot, ring, labelEl, bubbleEl, data: agent };
     });
+
+    // 초기 사용자 이름 반영 (저장된 이름이 있으면 제목·인사말 즉시 갱신)
+    applyUserName(currentUserName);
 
     // =========================================================================
     // [3. 3D ↔ HTML 양방향 동기화 & 카메라 부드러운 이동(Lerp)]
@@ -704,8 +768,8 @@
             },
             {
               id: 'lead',
-              speech: `엑셀 분석 완료! 각 담당자를 눌러 보세요.`,
-              roleText: `파일 '${file.name}' 분석 완료 (시트 ${sheetNames.length}개, ${rowCount}행). 각 모듈을 눌러 상세 결과를 확인하세요.`,
+              speech: `${getUserHonorific()}, 엑셀 분석 완료! 각 담당자를 눌러 보세요.`,
+              roleText: `${getUserHonorific()}의 파일 '${file.name}' 분석 완료 (시트 ${sheetNames.length}개, ${rowCount}행). 각 모듈을 눌러 상세 결과를 확인하세요.`,
               wait: 0
             }
           ]);
@@ -751,8 +815,8 @@
             },
             {
               id: 'lead',
-              speech: `PPTX 분석 완료! 각 담당자를 눌러 보세요.`,
-              roleText: `파일 '${file.name}' 분석 완료 (총 ${slideFiles.length}장). 1번 슬라이드 주요 문구: ${preview}`,
+              speech: `${getUserHonorific()}, PPTX 분석 완료! 각 담당자를 눌러 보세요.`,
+              roleText: `${getUserHonorific()}의 파일 '${file.name}' 분석 완료 (총 ${slideFiles.length}장). 1번 슬라이드 주요 문구: ${preview}`,
               wait: 0
             }
           ]);
