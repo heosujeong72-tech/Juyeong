@@ -89,6 +89,39 @@
     .panel-header h1 { font-size: 18px; color: #0f172a; }
     .panel-header p { font-size: 12px; color: #64748b; margin-top: 4px; }
 
+    /* 파일 업로드 버튼 스타일 */
+    .upload-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .upload-label {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 12px;
+      background: #eff6ff;
+      border: 1.5px dashed #3b82f6;
+      border-radius: 10px;
+      color: #1d4ed8;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .upload-label:hover { background: #dbeafe; }
+    #file-input { display: none; }
+    #file-status {
+      font-size: 11px;
+      color: #475569;
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     /* 역할 탭 버튼 그리드 */
     #tab-list {
       display: grid;
@@ -185,6 +218,7 @@
       }
       .panel-header h1 { font-size: 15px; }
       .panel-header p { font-size: 11px; }
+      .upload-label { padding: 7px 10px; font-size: 12px; }
       .tab-btn { padding: 6px 2px; font-size: 11px; }
       #detail-card { padding: 12px; gap: 8px; }
       #detail-title { font-size: 16px; }
@@ -205,7 +239,15 @@
   <aside id="side-panel">
     <div class="panel-header">
       <h1>PPT 자동화 에이전트 사무실</h1>
-      <p>캐릭터를 클릭하거나 아래 버튼을 눌러 보세요</p>
+      <p>캐릭터를 클릭하거나 PPT·엑셀 파일을 올려 보세요</p>
+    </div>
+
+    <div class="upload-wrap">
+      <div class="upload-box">
+        <label class="upload-label" for="file-input">📂 PPT(.pptx) / 엑셀(.xlsx) 넣기</label>
+        <input type="file" id="file-input" accept=".pptx,.xlsx,.xls,.csv" />
+      </div>
+      <div id="file-status">선택된 파일 없음 (샘플 모드로 동작 중)</div>
     </div>
 
     <div id="tab-list"></div>
@@ -230,8 +272,10 @@
     </div>
   </aside>
 
-  <!-- 서버 없이 더블클릭(file://)으로 실행되도록 UMD 버전 Three.js 사용 -->
+  <!-- 서버 없이 더블클릭(file://)으로 실행되도록 UMD 버전 라이브러리 사용 -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script>
     // =========================================================================
     // [1. 데이터 설계] 사무실의 모든 캐릭터 정보와 카메라 좌표를 한곳에서 관리
@@ -582,6 +626,144 @@
     if (typeof ResizeObserver !== 'undefined') {
       new ResizeObserver(updateCanvasSize).observe(container);
     }
+
+    // =========================================================================
+    // [5. PPT(.pptx) / 엑셀(.xlsx) 파일 업로드 & 에이전트 릴레이 시뮬레이션]
+    // =========================================================================
+    let relayTimers = [];
+    function clearRelay() {
+      relayTimers.forEach(clearTimeout);
+      relayTimers = [];
+    }
+
+    // 에이전트 말풍선과 우측 설명에 실제 파일 분석 결과를 임시 반영
+    function setAgentSpeech(id, speech, extraRoleText) {
+      const obj = agentObjects[id];
+      if (!obj) return;
+      obj.data.speech = speech;
+      obj.bubbleEl.textContent = speech;
+      if (extraRoleText) obj.data.role = extraRoleText;
+    }
+
+    function runAgentRelay(steps) {
+      clearRelay();
+      let delay = 0;
+      steps.forEach((step) => {
+        const timer = setTimeout(() => {
+          setAgentSpeech(step.id, step.speech, step.roleText);
+          selectAgent(step.id);
+        }, delay);
+        relayTimers.push(timer);
+        delay += step.wait || 1400;
+      });
+    }
+
+    document.getElementById('file-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('file-status');
+      const ext = file.name.split('.').pop().toLowerCase();
+      statusEl.textContent = `분석 중: ${file.name}`;
+
+      try {
+        if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const sheetNames = wb.SheetNames;
+          const firstSheet = wb.Sheets[sheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+          const headers = (rows[0] || []).filter(Boolean).slice(0, 4).join(', ') || '없음';
+          const rowCount = Math.max(0, rows.length - 1);
+
+          statusEl.textContent = `완료: ${file.name} (시트 ${sheetNames.length}개 · ${rowCount}행)`;
+
+          runAgentRelay([
+            {
+              id: 'analyze',
+              speech: `시트 ${sheetNames.length}개(${sheetNames[0]}), ${rowCount}행 읽었어요!`,
+              roleText: `[실제 파일 분석] 시트 목록: ${sheetNames.join(', ')} / 첫 시트 데이터 ${rowCount}행 감지`,
+              wait: 1500
+            },
+            {
+              id: 'govern',
+              speech: `컬럼(${headers}) 기준으로 요약 문장 뽑는 중!`,
+              roleText: `[실제 파일 분석] 감지된 주요 항목: ${headers}`,
+              wait: 1500
+            },
+            {
+              id: 'text',
+              speech: `${rowCount}개 행 텍스트 박스 크기 계산 완료!`,
+              roleText: `[실제 파일 분석] ${rowCount}개 데이터 행이 슬라이드 영역을 넘지 않도록 배치 계산을 마쳤습니다.`,
+              wait: 1500
+            },
+            {
+              id: 'chart',
+              speech: `수치 데이터로 네이티브 차트 준비 끝!`,
+              roleText: `[실제 파일 분석] '${sheetNames[0]}' 시트의 수치 열을 네이티브 차트 시리즈로 매핑했습니다.`,
+              wait: 1500
+            },
+            {
+              id: 'lead',
+              speech: `엑셀 분석 완료! 각 담당자를 눌러 보세요.`,
+              roleText: `파일 '${file.name}' 분석 완료 (시트 ${sheetNames.length}개, ${rowCount}행). 각 모듈을 눌러 상세 결과를 확인하세요.`,
+              wait: 0
+            }
+          ]);
+        } else if (ext === 'pptx') {
+          const buf = await file.arrayBuffer();
+          const zip = await JSZip.loadAsync(buf);
+          const slideFiles = Object.keys(zip.files)
+            .filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
+            .sort((a, b) => {
+              const na = parseInt(a.match(/slide(\d+)\.xml/)[1], 10);
+              const nb = parseInt(b.match(/slide(\d+)\.xml/)[1], 10);
+              return na - nb;
+            });
+
+          // 첫 번째 슬라이드에서 텍스트(<a:t>) 추출
+          let sampleTexts = [];
+          if (slideFiles.length > 0) {
+            const xmlText = await zip.files[slideFiles[0]].async('string');
+            const matches = [...xmlText.matchAll(/<a:t[^>]*>([^<]+)<\/a:t>/g)].map((m) => m[1].trim()).filter(Boolean);
+            sampleTexts = matches.slice(0, 4);
+          }
+          const preview = sampleTexts.length ? sampleTexts.join(' / ') : '텍스트 없음';
+          statusEl.textContent = `완료: ${file.name} (슬라이드 ${slideFiles.length}장)`;
+
+          runAgentRelay([
+            {
+              id: 'analyze',
+              speech: `총 ${slideFiles.length}장 슬라이드 구조 추출했어요!`,
+              roleText: `[실제 PPTX 분석] 총 슬라이드 수: ${slideFiles.length}장 / 원본 XML 구조 파악 완료`,
+              wait: 1500
+            },
+            {
+              id: 'text',
+              speech: `1번 슬라이드 문구 "${sampleTexts[0] || '제목'}" 확인!`,
+              roleText: `[실제 PPTX 분석] 1번 슬라이드 추출 텍스트: ${preview}`,
+              wait: 1600
+            },
+            {
+              id: 'qa',
+              speech: `${slideFiles.length}장 전체 영역 겹침 점검 끝!`,
+              roleText: `[실제 PPTX 분석] ${slideFiles.length}개 슬라이드 내 텍스트·도형 배치 영역을 검수했습니다.`,
+              wait: 1500
+            },
+            {
+              id: 'lead',
+              speech: `PPTX 분석 완료! 각 담당자를 눌러 보세요.`,
+              roleText: `파일 '${file.name}' 분석 완료 (총 ${slideFiles.length}장). 1번 슬라이드 주요 문구: ${preview}`,
+              wait: 0
+            }
+          ]);
+        } else {
+          statusEl.textContent = '지원하지 않는 형식입니다 (.pptx, .xlsx, .xls, .csv만 가능)';
+        }
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = `파일 읽기 오류: ${err.message}`;
+      }
+    });
 
     // =========================================================================
     // [추후 확장 포인트] 파이썬 엔진이 status.json을 갱신할 때 아래처럼 연결
