@@ -3,19 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PPT 자동화 에이전트 사무실 (3D 뼈대)</title>
+  <title>PPT 자동화 에이전트 사무실</title>
   <style>
+    :root {
+      --ink: #0f172a;
+      --ink-soft: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-soft: #eef2f7;
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --amber: #d97706;
+      --red: #dc2626;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+      font-family: 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo', system-ui, sans-serif;
       display: flex;
       height: 100vh;
       overflow: hidden;
-      background: #f4f6fa;
-      color: #1e293b;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* 왼쪽 70%: 3D 캔버스 + 말풍선 오버레이 영역 */
+    /* ---------- 왼쪽 70%: 3D 캔버스 + 말풍선 ---------- */
     #stage-wrap {
       position: relative;
       flex: 7;
@@ -23,44 +38,39 @@
       background: linear-gradient(180deg, #e8eef7 0%, #f5f7fb 100%);
       overflow: hidden;
     }
-    #canvas-container {
-      width: 100%;
-      height: 100%;
-      cursor: pointer;
-    }
+    #canvas-container { width: 100%; height: 100%; cursor: pointer; }
+    #overlay-layer { position: absolute; inset: 0; pointer-events: none; }
 
-    /* 3D 캐릭터 머리 위에 얹는 HTML 이름표 & 말풍선 */
-    #overlay-layer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none; /* 클릭이 3D 캔버스로 통과되도록 */
-    }
     .agent-label {
       position: absolute;
       transform: translate(-50%, -100%);
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       border: 1px solid #cbd5e1;
       border-radius: 999px;
       padding: 3px 10px;
       font-size: 12px;
       font-weight: 700;
-      color: #334155;
+      color: var(--ink-soft);
       white-space: nowrap;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
       transition: opacity 0.2s;
     }
     .agent-bubble {
       position: absolute;
-      transform: translate(-50%, -115%);
-      background: #0f172a;
-      color: #ffffff;
+      transform: translate(-50%, -128%);
+      background: var(--ink);
+      color: #fff;
       border-radius: 12px;
       padding: 8px 14px;
       font-size: 13px;
       font-weight: 600;
-      white-space: nowrap;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+      line-height: 1.45;
+      max-width: min(280px, 62vw);
+      white-space: normal;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.24);
       display: none;
+      z-index: 3;
     }
     .agent-bubble::after {
       content: '';
@@ -70,33 +80,65 @@
       transform: translateX(-50%);
       border-width: 6px 6px 0 6px;
       border-style: solid;
-      border-color: #0f172a transparent transparent transparent;
+      border-color: var(--ink) transparent transparent transparent;
+    }
+    .agent-bubble.thinking::before {
+      content: '';
+      position: absolute;
+      right: 10px;
+      top: 8px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+      animation: pulse 1.4s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
     }
 
-    /* 오른쪽 30%: 제어 & 상세 설명 패널 */
+    /* ---------- 오른쪽 30%: 제어 패널 ---------- */
     #side-panel {
       flex: 3;
-      min-width: 320px;
-      max-width: 420px;
+      min-width: 330px;
+      max-width: 430px;
       height: 100%;
-      background: #ffffff;
-      border-left: 1px solid #e2e8f0;
+      background: var(--card);
+      border-left: 1px solid var(--line);
       display: flex;
       flex-direction: column;
-      padding: 20px;
-      gap: 16px;
+      padding: 18px 18px 14px;
+      gap: 11px;
+      overflow-y: auto;
     }
-    .panel-header h1 { font-size: 18px; color: #0f172a; }
-    .panel-header p { font-size: 12px; color: #64748b; margin-top: 4px; }
-
-    /* 사용자 이름 입력줄 */
-    .user-row {
+    .panel-header .title-row {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
     }
+    .panel-header h1 { font-size: 17px; color: var(--ink); letter-spacing: -0.2px; flex: 1; }
+    .panel-header p { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+
+    .mode-badge {
+      flex: none;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .mode-badge.live { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .mode-badge.static { background: #fff7ed; color: #b45309; border-color: #fed7aa; }
+
+    .user-row { display: flex; align-items: center; gap: 8px; }
     .user-row label {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: #475569;
       min-width: 52px;
@@ -107,170 +149,265 @@
       padding: 6px 10px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 13px;
-      color: #0f172a;
+      font-size: 12.5px;
+      color: var(--ink);
       background: #f8fafc;
+      font-family: inherit;
     }
-    .user-row input:focus {
-      outline: none;
-      border-color: #2563eb;
-      background: #ffffff;
-    }
+    .user-row input:focus { outline: none; border-color: var(--blue); background: #fff; }
     #project-preview {
       font-size: 11px;
-      color: #2563eb;
+      color: var(--blue);
       font-weight: 700;
       margin-top: -6px;
       padding-left: 60px;
     }
 
-    /* 파일 업로드 버튼 스타일 */
-    .upload-box {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
     .upload-label {
-      flex: 1;
-      display: inline-flex;
+      display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
       padding: 9px 12px;
-      background: #eff6ff;
+      background: var(--blue-soft);
       border: 1.5px dashed #3b82f6;
       border-radius: 10px;
       color: #1d4ed8;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
       transition: background 0.15s;
     }
     .upload-label:hover { background: #dbeafe; }
+    .upload-label.busy { opacity: 0.55; pointer-events: none; }
     #file-input { display: none; }
     #file-status {
       font-size: 11px;
       color: #475569;
-      margin-top: 4px;
+      margin-top: 5px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    /* 역할 탭 버튼 그리드 */
-    #tab-list {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+    /* 진행 바 */
+    .progress-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #eef2f7;
+      margin-top: 7px;
+      overflow: hidden;
     }
+    #progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      transition: width 0.4s ease;
+    }
+    #progress-bar.error { background: var(--red); }
+    #progress-text {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    #tab-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
     .tab-btn {
-      padding: 8px 4px;
-      border: 1px solid #e2e8f0;
+      position: relative;
+      padding: 7px 4px;
+      border: 1px solid var(--line);
       background: #f8fafc;
       border-radius: 8px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: #475569;
       cursor: pointer;
       transition: all 0.15s;
+      font-family: inherit;
     }
     .tab-btn:hover { background: #eef2ff; border-color: #c7d2fe; }
-    .tab-btn.active {
-      background: #0f172a;
-      color: #ffffff;
-      border-color: #0f172a;
+    .tab-btn.done { color: #047857; border-color: #bbf7d0; background: #f0fdf4; }
+    .tab-btn.done::after {
+      content: '✓';
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      font-size: 8px;
+      font-weight: 900;
     }
+    .tab-btn.running {
+      color: #1d4ed8;
+      border-color: #93c5fd;
+      background: #eff6ff;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.16);
+      animation: tabPulse 1.2s infinite;
+    }
+    @keyframes tabPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.16); }
+      50% { box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.06); }
+    }
+    .tab-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .tab-btn.active.running { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
 
-    /* 선택된 에이전트 상세 카드 */
     #detail-card {
-      flex: 1;
+      flex: 1 1 150px;
+      min-height: 132px;
       background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 16px;
+      padding: 13px 14px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 9px;
     }
     .badge {
       display: inline-block;
       align-self: flex-start;
-      padding: 4px 10px;
+      padding: 3px 10px;
       border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 10.5px;
+      font-weight: 800;
       background: #dbeafe;
       color: #1d4ed8;
     }
-    #detail-title { font-size: 20px; font-weight: 800; color: #0f172a; }
-    .detail-block h3 { font-size: 12px; color: #64748b; margin-bottom: 4px; }
-    .detail-block p { font-size: 14px; line-height: 1.55; color: #1e293b; }
-
-    /* 하단 네비게이션 버튼 */
-    .nav-controls {
-      display: flex;
-      gap: 8px;
+    #detail-title { font-size: 17px; font-weight: 800; color: var(--ink); letter-spacing: -0.2px; }
+    .detail-block h3 {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      letter-spacing: 0.4px;
+      font-weight: 800;
+      text-transform: uppercase;
     }
+    .detail-block p { font-size: 12.5px; line-height: 1.55; color: #1e293b; }
+    #live-detail { color: #1d4ed8; font-weight: 600; word-break: break-all; }
+
+    #log-card {
+      flex: 1 1 120px;
+      min-height: 108px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #fff;
+    }
+    .log-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.4px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    #log-count {
+      background: #e2e8f0;
+      color: #475569;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 10px;
+    }
+    #log-list {
+      list-style: none;
+      padding: 8px 12px 10px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    #log-list li { display: flex; gap: 7px; align-items: flex-start; }
+    #log-list .t { color: #94a3b8; font-variant-numeric: tabular-nums; flex: none; font-size: 10px; padding-top: 1px; }
+    #log-list .who {
+      flex: none;
+      font-weight: 800;
+      font-size: 10px;
+      border-radius: 4px;
+      padding: 1px 5px;
+      background: #eef2ff;
+      color: #3730a3;
+      margin-top: -1px;
+    }
+    #log-list .who.done { background: #ecfdf5; color: #047857; }
+    #log-list .who.warn { background: #fffbeb; color: #b45309; }
+    #log-list .who.error { background: #fef2f2; color: #b91c1c; }
+    #log-list .who.skip { background: #f1f5f9; color: #64748b; }
+    #log-list .msg { color: #334155; word-break: break-all; }
+    #log-list .empty { color: #94a3b8; font-size: 11px; }
+
+    .nav-controls { display: flex; gap: 6px; }
     .nav-btn {
       flex: 1;
-      padding: 10px;
+      padding: 9px 4px;
       border: 1px solid #cbd5e1;
-      background: #ffffff;
+      background: #fff;
       border-radius: 8px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+      font-family: inherit;
+      color: var(--ink-soft);
+      transition: background 0.15s;
     }
     .nav-btn:hover { background: #f1f5f9; }
-    .nav-btn.primary {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #2563eb;
-    }
+    .nav-btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
     .nav-btn.primary:hover { background: #1d4ed8; }
-    .nav-btn.save {
-      background: #059669;
-      color: #ffffff;
-      border-color: #059669;
-    }
+    .nav-btn.save { background: var(--green); color: #fff; border-color: var(--green); }
     .nav-btn.save:hover { background: #047857; }
     .nav-btn.save:disabled {
-      background: #cbd5e1;
-      border-color: #cbd5e1;
-      color: #64748b;
+      background: #e2e8f0;
+      border-color: #e2e8f0;
+      color: #94a3b8;
       cursor: not-allowed;
     }
-    /* 창 크기 변경 및 모바일 대응 */
+
+    #stage-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
     @media (max-width: 768px) {
-      body {
-        flex-direction: column;
-        height: 100dvh;
-      }
-      #stage-wrap {
-        flex: none;
-        width: 100%;
-        height: 46%;
-      }
+      body { flex-direction: column; height: 100dvh; }
+      #stage-wrap { flex: none; width: 100%; height: 42%; }
       #side-panel {
         flex: 1;
         width: 100%;
         min-width: 0;
         max-width: none;
-        height: 54%;
+        height: 58%;
         border-left: none;
-        border-top: 1px solid #e2e8f0;
+        border-top: 1px solid var(--line);
         padding: 12px 14px;
-        gap: 10px;
+        gap: 9px;
       }
       .panel-header h1 { font-size: 15px; }
       .panel-header p { font-size: 11px; }
       .upload-label { padding: 7px 10px; font-size: 12px; }
       .tab-btn { padding: 6px 2px; font-size: 11px; }
-      #detail-card { padding: 12px; gap: 8px; }
-      #detail-title { font-size: 16px; }
-      .detail-block p { font-size: 12.5px; }
-      .nav-btn { padding: 8px; font-size: 12px; }
+      #detail-card { padding: 11px; gap: 7px; min-height: 118px; }
+      #detail-title { font-size: 15px; }
+      .detail-block p { font-size: 12px; }
+      .nav-btn { padding: 8px; font-size: 11.5px; }
+      #log-list { font-size: 10.5px; }
     }
   </style>
 </head>
@@ -280,13 +417,17 @@
   <div id="stage-wrap">
     <div id="canvas-container"></div>
     <div id="overlay-layer"></div>
+    <div id="stage-fallback"></div>
   </div>
 
   <!-- 오른쪽: 사이드바 패널 -->
   <aside id="side-panel">
     <div class="panel-header">
-      <h1 id="office-title">PPT 자동화 에이전트 사무실</h1>
-      <p>캐릭터를 클릭하거나 PPT·엑셀 파일을 올려 보세요</p>
+      <div class="title-row">
+        <h1 id="office-title">PPT 자동화 에이전트 사무실</h1>
+        <span id="mode-badge" class="mode-badge">확인 중</span>
+      </div>
+      <p id="panel-sub">캐릭터를 클릭하거나 PPT·엑셀 파일을 올려 보세요</p>
     </div>
 
     <div class="user-row">
@@ -298,14 +439,16 @@
       <label for="project-name-input">프로젝트</label>
       <input type="text" id="project-name-input" placeholder="프로젝트명 (뒤에 날짜 자동 추가)" maxlength="40" />
     </div>
-    <div id="project-preview">저장 제목: 미지정_20261201</div>
+    <div id="project-preview">저장 제목: 프로젝트_00000000</div>
 
     <div class="upload-wrap">
       <div class="upload-box">
-        <label class="upload-label" for="file-input">📂 PPT(.pptx) / 엑셀(.xlsx) 넣기</label>
+        <label class="upload-label" id="upload-label" for="file-input">📂 PPT(.pptx) / 엑셀(.xlsx) 넣기</label>
         <input type="file" id="file-input" accept=".pptx,.xlsx,.xls,.csv" />
       </div>
-      <div id="file-status">선택된 파일 없음 (샘플 모드로 동작 중)</div>
+      <div id="file-status">선택된 파일 없음 · 형식 확인 중</div>
+      <div class="progress-track"><div id="progress-bar"></div></div>
+      <div id="progress-text"><span id="progress-stage">대기 중</span><span id="progress-percent">0%</span></div>
     </div>
 
     <div id="tab-list"></div>
@@ -321,6 +464,15 @@
         <h3>핵심 규칙</h3>
         <p id="detail-rule">원본 양식을 다시 그리지 않고, 허용 영역 안에서만 객체를 배치합니다.</p>
       </div>
+      <div class="detail-block">
+        <h3>현재 작업</h3>
+        <p id="live-detail">—</p>
+      </div>
+    </div>
+
+    <div id="log-card">
+      <div class="log-head"><span>진행 로그</span><span id="log-count">0</span></div>
+      <ul id="log-list"><li class="empty">파일을 올리면 실제 처리 단계가 여기에 쌓입니다.</li></ul>
     </div>
 
     <div class="nav-controls">
@@ -331,10 +483,14 @@
     </div>
   </aside>
 
-  <!-- 서버 없이 더블클릭(file://)으로 실행되도록 UMD 버전 라이브러리 사용 -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <!-- 로컬 번들 우선, 없으면 CDN (정적 호스팅·오프라인 양쪽 대응) -->
+  <script src="vendor/three.min.js"></script>
+  <script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"><\/script>');</script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script>window.XLSX || document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');</script>
+  <script src="vendor/jszip.min.js"></script>
+  <script>window.JSZip || document.write('<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"><\/script>');</script>
+
   <script>
     // =========================================================================
     // [0. 사용자 이름 & 프로젝트명_날짜 관리]
@@ -343,6 +499,35 @@
     const projectNameInput = document.getElementById('project-name-input');
     const projectPreviewEl = document.getElementById('project-preview');
     const officeTitleEl = document.getElementById('office-title');
+    const modeBadgeEl = document.getElementById('mode-badge');
+    const panelSubEl = document.getElementById('panel-sub');
+    const statusEl = document.getElementById('file-status');
+    const progressBar = document.getElementById('progress-bar');
+    const progressStage = document.getElementById('progress-stage');
+    const progressPercent = document.getElementById('progress-percent');
+    const liveDetailEl = document.getElementById('live-detail');
+    const logListEl = document.getElementById('log-list');
+    const logCountEl = document.getElementById('log-count');
+    const uploadLabelEl = document.getElementById('upload-label');
+    const saveBtn = document.getElementById('btn-save');
+
+    // 현재 작업 상태 (여러 구역에서 참조하므로 가장 먼저 선언)
+    const currentJob = {
+      running: false,
+      serverMode: false,
+      polling: false,
+      lastSeq: 0,
+      queue: [],
+      playing: false,
+      pollFails: 0,
+      resultFile: null,
+      finished: false,
+      error: null,
+      progress: 0,
+      lastProgress: 0,
+      qa: null,
+      stats: null
+    };
 
     let currentUserName = localStorage.getItem('agent_office_user_name') || '';
     let currentProjectRaw = localStorage.getItem('agent_office_project_name') || '';
@@ -351,132 +536,92 @@
 
     function getTodayYYYYMMDD() {
       const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}${m}${day}`;
+      return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
     }
-
     function getProjectFullTitle() {
-      const base = currentProjectRaw.trim() || '프로젝트';
+      const base = (currentProjectRaw || '').trim() || '프로젝트';
       return `${base}_${getTodayYYYYMMDD()}`;
     }
-
     function applyProjectName(raw) {
       currentProjectRaw = raw.trim();
       localStorage.setItem('agent_office_project_name', currentProjectRaw);
       projectPreviewEl.textContent = `저장 제목: ${getProjectFullTitle()}`;
     }
-
     function getUserHonorific() {
       return currentUserName ? `${currentUserName} 님` : '사용자님';
     }
-
     function applyUserName(name) {
       currentUserName = name.trim();
       localStorage.setItem('agent_office_user_name', currentUserName);
       officeTitleEl.textContent = currentUserName
         ? `${currentUserName} 님의 에이전트 사무실`
         : 'PPT 자동화 에이전트 사무실';
-      // 총괄 기본 대사도 사용자 이름 반영
       const leadObj = agentObjects['lead'];
-      if (leadObj && !document.getElementById('file-input').files.length) {
+      if (leadObj && !currentJob.running) {
         const greeting = `${getUserHonorific()}, 전체 작업 순서와 예외를 조율해요`;
         leadObj.data.speech = greeting;
         leadObj.bubbleEl.textContent = greeting;
       }
     }
-
     userNameInput.addEventListener('input', (e) => applyUserName(e.target.value));
     projectNameInput.addEventListener('input', (e) => applyProjectName(e.target.value));
 
     // =========================================================================
-    // [1. 데이터 설계] 사무실의 모든 캐릭터 정보와 카메라 좌표를 한곳에서 관리
+    // [1. 데이터 설계] 사무실의 모든 캐릭터 정보와 카메라 좌표
     // =========================================================================
     const AGENTS = [
       {
-        id: 'lead',
-        name: '총괄',
-        title: '파이프라인 총괄',
-        color: 0x2563eb,
-        pos: [0, 0, -2.5], // 3D 공간 X, Y, Z 좌표
+        id: 'lead', name: '총괄', title: '파이프라인 총괄', color: 0x2563eb, pos: [0, 0, -2.5],
         speech: '전체 작업 순서와 예외를 조율해요',
         role: '입력된 PPTX 파일과 데이터를 받아 각 담당 모듈에 작업을 배분하고 진행 상태를 관리합니다.',
         rule: '미구현 기능은 완료로 표시하지 않고, 오류 시 원본을 훼손하지 않고 즉시 중단합니다.'
       },
       {
-        id: 'analyze',
-        name: '양식분석',
-        title: '원본 양식 분석 담당',
-        color: 0x0ea5e9,
-        pos: [-3.5, 0, -0.5],
+        id: 'analyze', name: '양식분석', title: '원본 양식 분석 담당', color: 0x0ea5e9, pos: [-3.5, 0, -0.5],
         speech: '슬라이드 여백과 허용 영역을 찾아요',
         role: '사본 PPTX를 열어 슬라이드 크기, 배경, 기존 도형 좌표와 배치 가능 영역을 계산합니다.',
         rule: '원본 슬라이드 수, 순서, 마스터 레이아웃은 절대 변경하지 않습니다.'
       },
       {
-        id: 'govern',
-        name: '거버닝',
-        title: '거버닝 메시지 생성',
-        color: 0x8b5cf6,
-        pos: [-1.2, 0, -0.5],
+        id: 'govern', name: '거버닝', title: '거버닝 메시지 생성', color: 0x8b5cf6, pos: [-1.2, 0, -0.5],
         speech: '핵심 요약 문장을 한 줄로 뽑아요',
         role: '분석된 데이터에서 핵심 인사이트를 추출해 슬라이드 상단 거버닝 메시지를 만듭니다.',
         rule: '지정된 글자 수와 줄 수 제한을 넘기지 않도록 요약합니다.'
       },
       {
-        id: 'text',
-        name: '텍스트배치',
-        title: '텍스트 자동 배치 담당',
-        color: 0x10b981,
-        pos: [1.2, 0, -0.5],
+        id: 'text', name: '텍스트배치', title: '텍스트 자동 배치 담당', color: 0x10b981, pos: [1.2, 0, -0.5],
         speech: '글자가 넘치지 않게 폰트·박스를 맞춰요',
         role: '본문과 요약 텍스트를 허용된 텍스트 박스에 넣고 줄바꿈·자간·크기를 자동 조절합니다.',
         rule: '폰트는 지정 서체(맑은 고딕)를 유지하고, 영역 초과 시 폰트 축소 후 보류 여부를 판단합니다.'
       },
       {
-        id: 'image',
-        name: '이미지배치',
-        title: '이미지 자동 배치 담당',
-        color: 0xf59e0b,
-        pos: [3.5, 0, -0.5],
+        id: 'image', name: '이미지배치', title: '이미지 자동 배치 담당', color: 0xf59e0b, pos: [3.5, 0, -0.5],
         speech: '비율을 유지하며 사진 자리를 잡아요',
         role: '입력된 이미지 개수에 따라 그리드 좌표를 나누고 비율이 깨지지 않게 삽입합니다.',
         rule: '사진이 찌그러지지 않게 종횡비를 고정하고 주변 객체와 겹치지 않게 배치합니다.'
       },
       {
-        id: 'chart',
-        name: '표·그래프',
-        title: '네이티브 차트 담당',
-        color: 0xec4899,
-        pos: [-2.5, 0, 2.2],
+        id: 'chart', name: '표·그래프', title: '네이티브 차트 담당', color: 0xec4899, pos: [-2.5, 0, 2.2],
         speech: '편집 가능한 진짜 차트를 그려요',
         role: '수치 데이터를 PowerPoint 네이티브 차트·표 개체로 생성해 슬라이드에 넣습니다.',
         rule: '이미지 그래프 대신 엑셀 데이터가 살아 있는 네이티브 차트로만 출력합니다.'
       },
       {
-        id: 'qa',
-        name: '겹침검수',
-        title: '가독성·겹침 검수',
-        color: 0xef4444,
-        pos: [0, 0, 2.2],
+        id: 'qa', name: '겹침검수', title: '가독성·겹침 검수', color: 0xef4444, pos: [0, 0, 2.2],
         speech: '객체끼리 겹친 곳이 없는지 검사해요',
         role: '배치 완료된 모든 도형·텍스트·이미지의 바운딩 박스를 대조해 충돌을 잡아냅니다.',
         rule: '겹침이나 잘림이 해결되지 않으면 억지로 넣지 않고 보류 목록에 기록합니다.'
       },
       {
-        id: 'export',
-        name: '최종출력',
-        title: '파일 저장·리포트 출력',
-        color: 0x475569,
-        pos: [2.5, 0, 2.2],
+        id: 'export', name: '최종출력', title: '파일 저장·리포트 출력', color: 0x475569, pos: [2.5, 0, 2.2],
         speech: '완성된 PPTX와 로그를 내보내요',
         role: '최종 PPTX 파일을 저장하고 처리 결과 요약 리포트를 생성합니다.',
         rule: '원본 파일은 그대로 두고 항상 새 파일명으로 저장합니다.'
       }
     ];
+    const STAGE_ORDER = ['analyze', 'govern', 'text', 'image', 'chart', 'qa', 'export'];
+    const AGENT_NAME = Object.fromEntries(AGENTS.map((a) => [a.id, a.name]));
 
-    // 전체 보기용 기본 카메라 위치 & 시선
     const OVERVIEW_CAM = {
       pos: new THREE.Vector3(0, 8.5, 10.5),
       target: new THREE.Vector3(0, 0.5, 0)
@@ -487,126 +632,141 @@
     // =========================================================================
     const container = document.getElementById('canvas-container');
     const overlayLayer = document.getElementById('overlay-layer');
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
-    camera.position.copy(OVERVIEW_CAM.pos);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    container.appendChild(renderer.domElement);
-
-    // 조명
-    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.7);
-    dirLight.position.set(6, 12, 8);
-    dirLight.castShadow = true;
-    scene.add(dirLight);
-
-    // 사무실 바닥판
-    const floor = new THREE.Mesh(
-      new THREE.BoxGeometry(11, 0.3, 8.5),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.9 })
-    );
-    floor.position.y = -0.15;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    // 클릭 감지 및 애니메이션용 저장소
     const clickableMeshes = [];
-    const agentObjects = {}; // id -> { group, rightArm, ring, labelEl, bubbleEl, data }
+    const agentObjects = {};
+    let renderer = null;
 
-    AGENTS.forEach((agent) => {
-      const group = new THREE.Group();
-      group.position.set(agent.pos[0], agent.pos[1], agent.pos[2]);
+    function buildOffice() {
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100);
+      camera.position.copy(OVERVIEW_CAM.pos);
 
-      // 책상
-      const desk = new THREE.Mesh(
-        new THREE.BoxGeometry(1.5, 0.55, 0.8),
-        new THREE.MeshStandardMaterial({ color: 0xffffff })
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.82));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+      dirLight.position.set(4, 17, 9);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(2048, 2048);
+      dirLight.shadow.camera.left = -9;
+      dirLight.shadow.camera.right = 9;
+      dirLight.shadow.camera.top = 9;
+      dirLight.shadow.camera.bottom = -9;
+      dirLight.shadow.camera.near = 1;
+      dirLight.shadow.camera.far = 32;
+      dirLight.shadow.bias = -0.0006;
+      dirLight.shadow.normalBias = 0.02;
+      dirLight.shadow.radius = 3;
+      scene.add(dirLight);
+
+      const floor = new THREE.Mesh(
+        new THREE.BoxGeometry(11, 0.3, 8.5),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.9 })
       );
-      desk.position.set(0, 0.275, 0.55);
-      desk.castShadow = true;
-      desk.receiveShadow = true;
-      group.add(desk);
+      floor.position.y = -0.15;
+      floor.receiveShadow = true;
+      scene.add(floor);
 
-      // 노트북 (책상 위 포인트)
-      const laptop = new THREE.Mesh(
-        new THREE.BoxGeometry(0.45, 0.28, 0.04),
-        new THREE.MeshStandardMaterial({ color: 0x334155 })
-      );
-      laptop.position.set(0, 0.7, 0.55);
-      laptop.rotation.x = -0.2;
-      group.add(laptop);
+      AGENTS.forEach((agent) => {
+        const group = new THREE.Group();
+        group.position.set(agent.pos[0], agent.pos[1], agent.pos[2]);
 
-      // 선택 강조 바닥 링
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.55, 0.68, 32),
-        new THREE.MeshBasicMaterial({ color: agent.color, side: THREE.DoubleSide, transparent: true, opacity: 0 })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.02;
-      group.add(ring);
+        const desk = new THREE.Mesh(
+          new THREE.BoxGeometry(1.5, 0.55, 0.8),
+          new THREE.MeshStandardMaterial({ color: 0xffffff })
+        );
+        desk.position.set(0, 0.275, 0.55);
+        desk.castShadow = true;
+        desk.receiveShadow = true;
+        group.add(desk);
 
-      // 캐릭터 몸통 (원통)
-      const bodyMat = new THREE.MeshStandardMaterial({ color: agent.color });
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.7, 20), bodyMat);
-      body.position.y = 0.55;
-      body.castShadow = true;
-      body.userData.agentId = agent.id;
-      group.add(body);
-      clickableMeshes.push(body);
+        const laptop = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 0.28, 0.04),
+          new THREE.MeshStandardMaterial({ color: 0x334155 })
+        );
+        laptop.position.set(0, 0.7, 0.55);
+        laptop.rotation.x = -0.2;
+        group.add(laptop);
 
-      // 캐릭터 머리 (구체)
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.26, 24, 24),
-        new THREE.MeshStandardMaterial({ color: 0xfde68a })
-      );
-      head.position.y = 1.12;
-      head.castShadow = true;
-      head.userData.agentId = agent.id;
-      group.add(head);
-      clickableMeshes.push(head);
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.55, 0.68, 32),
+          new THREE.MeshBasicMaterial({ color: agent.color, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.02;
+        group.add(ring);
 
-      // 오른팔 (어깨 기준 회전하도록 Pivot 그룹 사용)
-      const armPivot = new THREE.Group();
-      armPivot.position.set(0.3, 0.8, 0);
-      const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.42, 12), bodyMat);
-      rightArm.position.y = -0.18;
-      armPivot.add(rightArm);
-      group.add(armPivot);
+        const bodyMat = new THREE.MeshStandardMaterial({ color: agent.color });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.7, 20), bodyMat);
+        body.position.y = 0.55;
+        body.castShadow = true;
+        body.userData.agentId = agent.id;
+        group.add(body);
+        clickableMeshes.push(body);
 
-      scene.add(group);
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.26, 24, 24),
+          new THREE.MeshStandardMaterial({ color: 0xfde68a })
+        );
+        head.position.y = 1.12;
+        head.castShadow = true;
+        head.userData.agentId = agent.id;
+        group.add(head);
+        clickableMeshes.push(head);
 
-      // HTML 이름표 & 말풍선 생성
-      const labelEl = document.createElement('div');
-      labelEl.className = 'agent-label';
-      labelEl.textContent = agent.name;
-      overlayLayer.appendChild(labelEl);
+        const armPivot = new THREE.Group();
+        armPivot.position.set(0.3, 0.8, 0);
+        const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.42, 12), bodyMat);
+        rightArm.position.y = -0.18;
+        armPivot.add(rightArm);
+        group.add(armPivot);
 
-      const bubbleEl = document.createElement('div');
-      bubbleEl.className = 'agent-bubble';
-      bubbleEl.textContent = agent.speech;
-      overlayLayer.appendChild(bubbleEl);
+        scene.add(group);
 
-      agentObjects[agent.id] = { group, armPivot, ring, labelEl, bubbleEl, data: agent };
-    });
+        const labelEl = document.createElement('div');
+        labelEl.className = 'agent-label';
+        labelEl.textContent = agent.name;
+        overlayLayer.appendChild(labelEl);
 
-    // 초기 사용자 이름·프로젝트명 반영
+        const bubbleEl = document.createElement('div');
+        bubbleEl.className = 'agent-bubble';
+        bubbleEl.textContent = agent.speech;
+        overlayLayer.appendChild(bubbleEl);
+
+        agentObjects[agent.id] = { group, armPivot, ring, labelEl, bubbleEl, data: agent, busy: false };
+      });
+
+      return { scene, camera };
+    }
+
+    let sceneRef = null;
+    let cameraRef = null;
+    if (window.THREE) {
+      const built = buildOffice();
+      sceneRef = built.scene;
+      cameraRef = built.camera;
+    } else {
+      const fb = document.getElementById('stage-fallback');
+      fb.style.display = 'flex';
+      fb.textContent = '3D 화면(three.js)을 불러오지 못했습니다. web/vendor/three.min.js 를 확인해 주세요. 나머지 기능은 그대로 동작합니다.';
+    }
+
     applyUserName(currentUserName);
     applyProjectName(currentProjectRaw);
 
     // =========================================================================
-    // [3. 3D ↔ HTML 양방향 동기화 & 카메라 부드러운 이동(Lerp)]
+    // [3. 3D ↔ HTML 양방향 동기화 & 카메라 보간]
     // =========================================================================
-    let activeId = null; // null이면 '전체 보기'
+    let activeId = null;
     const currentCamTarget = OVERVIEW_CAM.target.clone();
     const desiredCamPos = OVERVIEW_CAM.pos.clone();
     const desiredCamTarget = OVERVIEW_CAM.target.clone();
 
-    // 우측 탭 버튼 생성
     const tabList = document.getElementById('tab-list');
     AGENTS.forEach((agent) => {
       const btn = document.createElement('button');
@@ -617,16 +777,12 @@
       tabList.appendChild(btn);
     });
 
-    // 상태 변경의 단일 진입점: 여기만 호출하면 3D·카메라·말풍선·우측 패널이 한 번에 바뀜
     function selectAgent(id) {
       activeId = id;
-
-      // 1) 우측 탭 활성화 표시
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.id === id);
       });
 
-      // 2) 상세 카드 및 카메라 목표 좌표 갱신
       if (!id) {
         desiredCamPos.copy(OVERVIEW_CAM.pos);
         desiredCamTarget.copy(OVERVIEW_CAM.target);
@@ -636,10 +792,12 @@
         document.getElementById('detail-rule').textContent = '원본 양식을 다시 그리지 않고, 허용 영역 안에서만 객체를 배치합니다.';
       } else {
         const obj = agentObjects[id];
+        if (!obj) return;
         const p = obj.group.position;
-        // 해당 캐릭터 정면 위쪽으로 카메라 줌인
-        desiredCamPos.set(p.x, p.y + 2.6, p.z + 4.2);
-        desiredCamTarget.set(p.x, p.y + 0.9, p.z);
+        const aspect = container.clientWidth / Math.max(1, container.clientHeight);
+        const dist = aspect < 0.9 ? 8.6 : aspect < 1.25 ? 6.4 : 5.2;
+        desiredCamPos.set(p.x, p.y + dist * 0.58, p.z + dist);
+        desiredCamTarget.set(p.x, p.y + 0.86, p.z);
 
         document.getElementById('detail-badge').textContent = `모듈 ID: ${obj.data.id}`;
         document.getElementById('detail-title').textContent = obj.data.title;
@@ -647,7 +805,6 @@
         document.getElementById('detail-rule').textContent = obj.data.rule;
       }
 
-      // 3) 말풍선 / 이름표 / 강조 링 표시 전환
       Object.entries(agentObjects).forEach(([key, obj]) => {
         const isSelected = key === id;
         obj.ring.material.opacity = isSelected ? 0.85 : 0;
@@ -657,22 +814,32 @@
       });
     }
 
-    // 3D 캔버스 클릭 감지 (Raycaster)
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    container.addEventListener('click', (e) => {
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
+    function setSpeech(id, text) {
+      const obj = agentObjects[id];
+      if (!obj) return;
+      obj.data.speech = text;
+      obj.bubbleEl.textContent = text;
+    }
+    function setRingState(stageId, busy) {
+      const obj = agentObjects[stageId];
+      if (!obj) return;
+      obj.busy = busy;
+      obj.bubbleEl.classList.toggle('thinking', busy);
+    }
 
-      const hits = raycaster.intersectObjects(clickableMeshes);
-      if (hits.length > 0) {
-        selectAgent(hits[0].object.userData.agentId);
-      }
-    });
+    if (window.THREE && cameraRef) {
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      container.addEventListener('click', (e) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, cameraRef);
+        const hits = raycaster.intersectObjects(clickableMeshes);
+        if (hits.length > 0) selectAgent(hits[0].object.userData.agentId);
+      });
+    }
 
-    // 이전 / 다음 / 전체 보기 버튼
     document.getElementById('btn-all').onclick = () => selectAgent(null);
     document.getElementById('btn-prev').onclick = () => {
       const idx = AGENTS.findIndex((a) => a.id === activeId);
@@ -686,133 +853,350 @@
     };
 
     // =========================================================================
-    // [4. 매 프레임 렌더링: 카메라 보간 + 팔 흔들기 + 3D→2D 말풍선 투영]
+    // [4. 매 프레임 렌더링]
     // =========================================================================
-    const clock = new THREE.Clock();
-    const tempVec = new THREE.Vector3();
+    if (window.THREE && renderer) {
+      const clock = new THREE.Clock();
+      const tempVec = new THREE.Vector3();
 
-    function animate() {
-      requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      const animate = () => {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
 
-      // 카메라 위치와 시선을 목표 지점으로 부드럽게 이동 (Lerp)
-      camera.position.lerp(desiredCamPos, 0.08);
-      currentCamTarget.lerp(desiredCamTarget, 0.08);
-      camera.lookAt(currentCamTarget);
+        cameraRef.position.lerp(desiredCamPos, 0.08);
+        currentCamTarget.lerp(desiredCamTarget, 0.08);
+        cameraRef.lookAt(currentCamTarget);
 
-      const w = container.clientWidth;
-      const h = container.clientHeight;
+        const w = container.clientWidth;
+        const h = container.clientHeight;
 
-      Object.entries(agentObjects).forEach(([key, obj]) => {
-        // 선택된 캐릭터는 손 흔들기 애니메이션
-        if (key === activeId) {
-          obj.armPivot.rotation.z = 2.4 + Math.sin(t * 7) * 0.35;
-        } else {
-          obj.armPivot.rotation.z += (0 - obj.armPivot.rotation.z) * 0.1;
+        Object.entries(agentObjects).forEach(([key, obj]) => {
+          if (key === activeId) {
+            obj.armPivot.rotation.z = 2.4 + Math.sin(t * 7) * 0.35;
+          } else {
+            obj.armPivot.rotation.z += (0 - obj.armPivot.rotation.z) * 0.1;
+          }
+
+          tempVec.copy(obj.group.position);
+          tempVec.y += 1.65;
+          tempVec.project(cameraRef);
+
+          const rawX = (tempVec.x * 0.5 + 0.5) * w;
+          const rawY = (-tempVec.y * 0.5 + 0.5) * h;
+          // 말풍선·이름표가 화면 밖으로 잘리지 않게 안쪽으로 붙잡아 둔다
+          const margin = Math.min(110, w * 0.28);
+          const x = Math.min(Math.max(rawX, margin), w - margin);
+          const y = Math.max(rawY, 74);
+
+          obj.labelEl.style.left = `${x}px`;
+          obj.labelEl.style.top = `${y}px`;
+          obj.bubbleEl.style.left = `${x}px`;
+          obj.bubbleEl.style.top = `${y}px`;
+        });
+
+        renderer.render(sceneRef, cameraRef);
+      };
+      animate();
+
+      const updateCanvasSize = () => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w > 0 && h > 0) {
+          cameraRef.aspect = w / h;
+          cameraRef.updateProjectionMatrix();
+          renderer.setSize(w, h);
         }
-
-        // 3D 머리 위 좌표를 화면 2D 픽셀 좌표로 변환
-        tempVec.copy(obj.group.position);
-        tempVec.y += 1.65;
-        tempVec.project(camera);
-
-        const x = (tempVec.x * 0.5 + 0.5) * w;
-        const y = (-tempVec.y * 0.5 + 0.5) * h;
-
-        obj.labelEl.style.left = `${x}px`;
-        obj.labelEl.style.top = `${y}px`;
-        obj.bubbleEl.style.left = `${x}px`;
-        obj.bubbleEl.style.top = `${y}px`;
-      });
-
-      renderer.render(scene, camera);
+      };
+      window.addEventListener('resize', updateCanvasSize);
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(updateCanvasSize).observe(container);
     }
-    animate();
 
-    // 창 크기 변경 대응 (ResizeObserver로 모바일/데스크톱 전환 시에도 캔버스 크기 즉시 반영)
-    function updateCanvasSize() {
-      const w = container.clientWidth;
-      const h = container.clientHeight;
-      if (w > 0 && h > 0) {
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
+    // =========================================================================
+    // [5. 서버(실제 엔진) ↔ 정적(브라우저 분석) 모드]
+    // =========================================================================
+    let lastAnalysisReport = null; // 정적 모드 저장용
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    function setMode(serverMode) {
+      currentJob.serverMode = serverMode;
+      modeBadgeEl.classList.toggle('live', serverMode);
+      modeBadgeEl.classList.toggle('static', !serverMode);
+      modeBadgeEl.textContent = serverMode ? '실제 엔진 연결' : '정적 모드';
+      panelSubEl.textContent = serverMode
+        ? '서버의 실제 PPT 엔진이 처리하고, 결과 .pptx 를 그대로 내려받습니다'
+        : '브라우저 안에서만 분석합니다 (서버 없음 · 결과는 .txt 요약)';
+      saveBtn.textContent = serverMode ? '💾 PPT 저장' : '💾 저장';
+    }
+
+    function setBusy(busy) {
+      uploadLabelEl.classList.toggle('busy', busy);
+      uploadLabelEl.textContent = busy ? '⏳ 처리 중…' : '📂 PPT(.pptx) / 엑셀(.xlsx) 넣기';
+    }
+
+    function setProgress(pct, label, isError) {
+      const v = Math.max(0, Math.min(100, Math.round(pct)));
+      progressBar.style.width = `${v}%`;
+      progressBar.classList.toggle('error', !!isError);
+      progressPercent.textContent = `${v}%`;
+      if (label) progressStage.textContent = label;
+    }
+
+    function nowTime() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+    }
+
+    function clearLog() {
+      logListEl.innerHTML = '';
+      logCountEl.textContent = '0';
+    }
+
+    function addLog(kind, who, message) {
+      const li = document.createElement('li');
+      const t = document.createElement('span');
+      t.className = 't';
+      t.textContent = nowTime();
+      const w = document.createElement('span');
+      w.className = 'who ' + (kind || '');
+      w.textContent = who;
+      const m = document.createElement('span');
+      m.className = 'msg';
+      m.textContent = message;
+      li.appendChild(t);
+      li.appendChild(w);
+      li.appendChild(m);
+      logListEl.appendChild(li);
+      logListEl.scrollTop = logListEl.scrollHeight;
+      logCountEl.textContent = String(logListEl.children.length);
+    }
+
+    function markStageProgress(agentId) {
+      const idx = STAGE_ORDER.indexOf(agentId);
+      if (idx < 0) return;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const i = STAGE_ORDER.indexOf(btn.dataset.id);
+        if (i < 0) return;
+        btn.classList.remove('running');
+        if (i < idx) {
+          btn.classList.add('done');
+        } else if (i === idx) {
+          btn.classList.add('running');
+        }
+      });
+    }
+
+    function clearStageMarks() {
+      document.querySelectorAll('.tab-btn').forEach((btn) => btn.classList.remove('running', 'done'));
+    }
+
+    // ---- 실제 처리 이벤트 하나를 무대에 올린다 --------------------------------
+    function showEvent(ev) {
+      const agentId = ev.agent || ev.stage;
+      if (agentObjects[agentId]) {
+        selectAgent(agentId);
+        setSpeech(agentId, ev.speech || '');
+        setRingState(agentId, true);
+      }
+      liveDetailEl.textContent = ev.detail || ev.speech || '';
+      markStageProgress(agentId);
+      addLog(ev.kind || 'work', AGENT_NAME[agentId] || agentId, ev.detail || ev.speech || '');
+      if (ev.kind === 'done' || ev.kind === 'error') setRingState(agentId, false);
+      if (ev.kind === 'error') setProgress(currentJob.lastProgress || 0, '중단', true);
+    }
+
+    function playQueue() {
+      if (currentJob.playing) return;
+      currentJob.playing = true;
+      (async () => {
+        while (currentJob.queue.length) {
+          const ev = currentJob.queue.shift();
+          // 진행이 이미 끝났고 대기열이 길면 빠르게 따라잡는다.
+          const speed = currentJob.queue.length > 5 ? 260 : currentJob.finished ? 420 : 900;
+          showEvent(ev);
+          await sleep(speed);
+        }
+        currentJob.playing = false;
+        if (currentJob.finished) finalizeJob();
+      })();
+    }
+
+    function finalizeJob() {
+      setBusy(false);
+      Object.keys(agentObjects).forEach((id) => setRingState(id, false));
+      document.querySelectorAll('.tab-btn').forEach((btn) => btn.classList.remove('running'));
+      if (currentJob.error) {
+        setProgress(currentJob.progress || 0, '오류', true);
+        statusEl.textContent = `실패: ${currentJob.error}`;
+        saveBtn.disabled = true;
+        return;
+      }
+      setProgress(100, '완료');
+      if (currentJob.resultFile) {
+        saveBtn.disabled = false;
+        statusEl.textContent = `완료: ${currentJob.resultFile} · 저장 버튼으로 .pptx 내려받기`;
+        saveBtn.textContent = '💾 PPT 저장';
       }
     }
-    window.addEventListener('resize', updateCanvasSize);
-    if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(updateCanvasSize).observe(container);
+
+    // ---- 서버 상태 반영 ------------------------------------------------------
+    function ingest(st) {
+      currentJob.running = !!st.running;
+      currentJob.progress = st.progress || 0;
+
+      if (Array.isArray(st.events)) {
+        st.events.forEach((ev) => {
+          if (ev.seq > currentJob.lastSeq) {
+            currentJob.queue.push(ev);
+            currentJob.lastSeq = ev.seq;
+          }
+        });
+      }
+      if (st.qa) currentJob.qa = st.qa;
+      if (st.stats) currentJob.stats = st.stats;
+
+      if (st.running) {
+        setBusy(true);
+        setProgress(st.progress || 0, st.stage ? (AGENT_NAME[st.currentAgent] || '처리 중') : '처리 중');
+        if (st.fileName) statusEl.textContent = `처리 중: ${st.fileName}`;
+        currentJob.finished = false;
+      } else if (st.finishedAt) {
+        currentJob.finished = true;
+        currentJob.error = st.error || null;
+        currentJob.resultFile = st.resultFile || st.outputName || null;
+      }
+      if (currentJob.queue.length) playQueue();
+      else if (currentJob.finished) finalizeJob();
+    }
+
+    async function poll() {
+      if (!currentJob.serverMode) return;
+      try {
+        const res = await fetch('api/status?_=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('status ' + res.status);
+        const st = await res.json();
+        currentJob.pollFails = 0;
+        ingest(st);
+      } catch (e) {
+        currentJob.pollFails++;
+        if (currentJob.pollFails > 8) {
+          currentJob.polling = false;
+          setMode(false);
+          statusEl.textContent = '서버 연결이 끊겨 정적 모드로 전환했습니다.';
+          finalizeJob();
+          return;
+        }
+      }
+      if (currentJob.polling) setTimeout(poll, 500);
+    }
+
+    function startPolling() {
+      if (currentJob.polling) return;
+      currentJob.polling = true;
+      poll();
+    }
+
+    async function probeServer() {
+      if (!/^https?:$/.test(location.protocol)) return false;
+      try {
+        const res = await fetch('api/status?_=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return false;
+        const st = await res.json();
+        if (!st || typeof st !== 'object' || !('currentAgent' in st)) return false;
+        setMode(true);
+        if (st.engineReady === false) {
+          statusEl.textContent = `엔진 준비 안 됨: ${st.engineError || ''}`;
+        }
+        ingest(st);
+        if (st.running) startPolling();
+        return true;
+      } catch (e) {
+        return false;
+      }
     }
 
     // =========================================================================
-    // [5. PPT(.pptx) / 엑셀(.xlsx) 파일 업로드 & 결과 저장 기능]
+    // [6. 파일 업로드]
     // =========================================================================
-    let relayTimers = [];
-    let lastAnalysisReport = null; // 저장 버튼용 최근 분석 결과 데이터
-    const saveBtn = document.getElementById('btn-save');
-
-    function clearRelay() {
-      relayTimers.forEach(clearTimeout);
-      relayTimers = [];
+    function resetJobUi() {
+      clearLog();
+      clearStageMarks();
+      currentJob.lastSeq = 0;
+      currentJob.queue = [];
+      currentJob.playing = false;
+      currentJob.finished = false;
+      currentJob.error = null;
+      currentJob.resultFile = null;
+      currentJob.lastProgress = 0;
+      setProgress(0, '대기 중');
+      saveBtn.disabled = true;
+      liveDetailEl.textContent = '—';
+      selectAgent('lead');
     }
 
-    // 결과 저장 버튼 클릭: 프로젝트명_YYYYMMDD.txt 로 저장
-    saveBtn.addEventListener('click', () => {
-      if (!lastAnalysisReport) return;
-      const projectTitle = getProjectFullTitle();
-      const lines = [
-        `[${getUserHonorific()} · ${projectTitle}]`,
-        `원본 파일명: ${lastAnalysisReport.fileName}`,
-        `유형: ${lastAnalysisReport.fileType}`,
-        `요약: ${lastAnalysisReport.summary}`,
-        `생성 시각: ${new Date().toLocaleString('ko-KR')}`,
-        '',
-        '--- 모듈별 처리 내역 ---',
-        ...AGENTS.map((a) => `- ${a.name} (${a.title}): ${agentObjects[a.id].data.role}`)
-      ].join('\n');
-
-      const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${projectTitle}.txt`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    });
-
-    // 에이전트 말풍선과 우측 설명에 실제 파일 분석 결과를 임시 반영
-    function setAgentSpeech(id, speech, extraRoleText) {
-      const obj = agentObjects[id];
-      if (!obj) return;
-      obj.data.speech = speech;
-      obj.bubbleEl.textContent = speech;
-      if (extraRoleText) obj.data.role = extraRoleText;
+    async function uploadToServer(file) {
+      resetJobUi();
+      setBusy(true);
+      setProgress(2, '업로드 중');
+      statusEl.textContent = `업로드 중: ${file.name} (${(file.size / 1024 / 1024).toFixed(1)}MB)`;
+      try {
+        const res = await fetch('api/upload', {
+          method: 'POST',
+          body: file,
+          headers: {
+            'Content-Type': 'application/octet-stream',
+            'X-File-Name': encodeURIComponent(file.name),
+            'X-User-Name': encodeURIComponent(currentUserName || ''),
+            'X-Project-Name': encodeURIComponent((currentProjectRaw || '').trim())
+          }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          setBusy(false);
+          setProgress(0, '거절됨', true);
+          const msg = data.error || `업로드 실패 (${res.status})`;
+          statusEl.textContent = msg;
+          addLog('error', '총괄', msg);
+          if (data.busy) setTimeout(startPolling, 1500);
+          return;
+        }
+        statusEl.textContent = `${file.name} · 실제 엔진 처리 시작`;
+        startPolling();
+      } catch (e) {
+        setBusy(false);
+        setProgress(0, '업로드 실패', true);
+        statusEl.textContent = `업로드 오류: ${e.message}`;
+        addLog('error', '총괄', `업로드 오류: ${e.message}`);
+      }
     }
 
+    // ---- 정적 모드(서버 없음): 브라우저에서 직접 분석 ------------------------
     function runAgentRelay(steps) {
-      clearRelay();
       let delay = 0;
       steps.forEach((step) => {
-        const timer = setTimeout(() => {
-          setAgentSpeech(step.id, step.speech, step.roleText);
+        setTimeout(() => {
+          if (!agentObjects[step.id]) return;
+          setSpeech(step.id, step.speech);
+          if (step.roleText) agentObjects[step.id].data.role = step.roleText;
           selectAgent(step.id);
+          liveDetailEl.textContent = step.roleText || step.speech;
+          addLog('work', AGENT_NAME[step.id], step.roleText || step.speech);
         }, delay);
-        relayTimers.push(timer);
-        delay += step.wait || 1400;
+        delay += step.wait || 1300;
       });
     }
 
-    document.getElementById('file-input').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const statusEl = document.getElementById('file-status');
+    async function analyzeLocally(file) {
+      resetJobUi();
+      setBusy(true);
+      saveBtn.disabled = true;
+      setProgress(5, '브라우저 분석');
       const ext = file.name.split('.').pop().toLowerCase();
       statusEl.textContent = `분석 중: ${file.name}`;
 
       try {
         if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+          if (!window.XLSX) throw new Error('XLSX 라이브러리를 불러오지 못했습니다.');
           const buf = await file.arrayBuffer();
           const wb = XLSX.read(buf, { type: 'array' });
           const sheetNames = wb.SheetNames;
@@ -827,57 +1211,28 @@
             fileType: 'Excel',
             summary: `시트 ${sheetNames.length}개 (${sheetNames.join(', ')}), ${rowCount}행, 주요 컬럼: ${headers}`
           };
+          setProgress(100, '분석 완료');
+          setBusy(false);
           saveBtn.disabled = false;
-
           runAgentRelay([
-            {
-              id: 'analyze',
-              speech: `시트 ${sheetNames.length}개(${sheetNames[0]}), ${rowCount}행 읽었어요!`,
-              roleText: `[실제 파일 분석] 시트 목록: ${sheetNames.join(', ')} / 첫 시트 데이터 ${rowCount}행 감지`,
-              wait: 1500
-            },
-            {
-              id: 'govern',
-              speech: `컬럼(${headers}) 기준으로 요약 문장 뽑는 중!`,
-              roleText: `[실제 파일 분석] 감지된 주요 항목: ${headers}`,
-              wait: 1500
-            },
-            {
-              id: 'text',
-              speech: `${rowCount}개 행 텍스트 박스 크기 계산 완료!`,
-              roleText: `[실제 파일 분석] ${rowCount}개 데이터 행이 슬라이드 영역을 넘지 않도록 배치 계산을 마쳤습니다.`,
-              wait: 1500
-            },
-            {
-              id: 'chart',
-              speech: `수치 데이터로 네이티브 차트 준비 끝!`,
-              roleText: `[실제 파일 분석] '${sheetNames[0]}' 시트의 수치 열을 네이티브 차트 시리즈로 매핑했습니다.`,
-              wait: 1500
-            },
-            {
-              id: 'lead',
-              speech: `${getUserHonorific()}, 엑셀 분석 완료! 각 담당자를 눌러 보세요.`,
-              roleText: `${getUserHonorific()}의 파일 '${file.name}' 분석 완료 (시트 ${sheetNames.length}개, ${rowCount}행). 각 모듈을 눌러 상세 결과를 확인하세요.`,
-              wait: 0
-            }
+            { id: 'analyze', speech: `시트 ${sheetNames.length}개(${sheetNames[0]}), ${rowCount}행 읽었어요!`, roleText: `[브라우저 분석] 시트: ${sheetNames.join(', ')} / 첫 시트 ${rowCount}행`, wait: 1400 },
+            { id: 'govern', speech: `컬럼(${headers}) 기준으로 요약 중!`, roleText: `[브라우저 분석] 주요 항목: ${headers}`, wait: 1400 },
+            { id: 'text', speech: `${rowCount}개 행 배치 크기 계산 완료!`, roleText: `[브라우저 분석] ${rowCount}행이 영역을 넘지 않게 계산했습니다.`, wait: 1400 },
+            { id: 'chart', speech: `수치 열을 차트로 매핑했어요!`, roleText: `[브라우저 분석] '${sheetNames[0]}' 시트 수치 열 확인`, wait: 1200 },
+            { id: 'lead', speech: `${getUserHonorific()}, 엑셀 분석 완료! 카드는 .txt 로 저장돼요.`, roleText: `${getUserHonorific()}의 '${file.name}' 브라우저 분석 완료 (시트 ${sheetNames.length}개, ${rowCount}행). 실제 .pptx 생성은 실행.py 서버에서 됩니다.`, wait: 0 }
           ]);
         } else if (ext === 'pptx') {
+          if (!window.JSZip) throw new Error('JSZip 라이브러리를 불러오지 못했습니다.');
           const buf = await file.arrayBuffer();
           const zip = await JSZip.loadAsync(buf);
           const slideFiles = Object.keys(zip.files)
             .filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
-            .sort((a, b) => {
-              const na = parseInt(a.match(/slide(\d+)\.xml/)[1], 10);
-              const nb = parseInt(b.match(/slide(\d+)\.xml/)[1], 10);
-              return na - nb;
-            });
+            .sort((a, b) => parseInt(a.match(/slide(\d+)\.xml/)[1], 10) - parseInt(b.match(/slide(\d+)\.xml/)[1], 10));
 
-          // 첫 번째 슬라이드에서 텍스트(<a:t>) 추출
           let sampleTexts = [];
           if (slideFiles.length > 0) {
             const xmlText = await zip.files[slideFiles[0]].async('string');
-            const matches = [...xmlText.matchAll(/<a:t[^>]*>([^<]+)<\/a:t>/g)].map((m) => m[1].trim()).filter(Boolean);
-            sampleTexts = matches.slice(0, 4);
+            sampleTexts = [...xmlText.matchAll(/<a:t[^>]*>([^<]+)<\/a:t>/g)].map((m) => m[1].trim()).filter(Boolean).slice(0, 4);
           }
           const preview = sampleTexts.length ? sampleTexts.join(' / ') : '텍스트 없음';
           statusEl.textContent = `완료: ${file.name} (슬라이드 ${slideFiles.length}장)`;
@@ -886,51 +1241,86 @@
             fileType: 'PowerPoint',
             summary: `총 ${slideFiles.length}장 / 1번 슬라이드 주요 문구: ${preview}`
           };
+          setProgress(100, '분석 완료');
+          setBusy(false);
           saveBtn.disabled = false;
-
           runAgentRelay([
-            {
-              id: 'analyze',
-              speech: `총 ${slideFiles.length}장 슬라이드 구조 추출했어요!`,
-              roleText: `[실제 PPTX 분석] 총 슬라이드 수: ${slideFiles.length}장 / 원본 XML 구조 파악 완료`,
-              wait: 1500
-            },
-            {
-              id: 'text',
-              speech: `1번 슬라이드 문구 "${sampleTexts[0] || '제목'}" 확인!`,
-              roleText: `[실제 PPTX 분석] 1번 슬라이드 추출 텍스트: ${preview}`,
-              wait: 1600
-            },
-            {
-              id: 'qa',
-              speech: `${slideFiles.length}장 전체 영역 겹침 점검 끝!`,
-              roleText: `[실제 PPTX 분석] ${slideFiles.length}개 슬라이드 내 텍스트·도형 배치 영역을 검수했습니다.`,
-              wait: 1500
-            },
-            {
-              id: 'lead',
-              speech: `${getUserHonorific()}, PPTX 분석 완료! 각 담당자를 눌러 보세요.`,
-              roleText: `${getUserHonorific()}의 파일 '${file.name}' 분석 완료 (총 ${slideFiles.length}장). 1번 슬라이드 주요 문구: ${preview}`,
-              wait: 0
-            }
+            { id: 'analyze', speech: `총 ${slideFiles.length}장 슬라이드 구조 추출했어요!`, roleText: `[브라우저 분석] 총 ${slideFiles.length}장 / XML 구조 파악`, wait: 1400 },
+            { id: 'text', speech: `1번 슬라이드 문구 "${sampleTexts[0] || '제목'}" 확인!`, roleText: `[브라우저 분석] 1번 슬라이드 텍스트: ${preview}`, wait: 1500 },
+            { id: 'qa', speech: `${slideFiles.length}장 영역 겹침 점검 끝!`, roleText: `[브라우저 분석] ${slideFiles.length}개 슬라이드 배치 영역 검수`, wait: 1300 },
+            { id: 'lead', speech: `${getUserHonorific()}, 분석 완료! 실제 .pptx 는 실행.py 서버에서 생성돼요.`, roleText: `${getUserHonorific()}의 '${file.name}' 브라우저 분석 완료 (총 ${slideFiles.length}장).`, wait: 0 }
           ]);
         } else {
-          statusEl.textContent = '지원하지 않는 형식입니다 (.pptx, .xlsx, .xls, .csv만 가능)';
+          throw new Error('지원하지 않는 형식입니다 (.pptx, .xlsx, .xls, .csv)');
         }
       } catch (err) {
         console.error(err);
+        setBusy(false);
+        setProgress(0, '오류', true);
         statusEl.textContent = `파일 읽기 오류: ${err.message}`;
+        addLog('error', '총괄', err.message);
       }
+    }
+
+    document.getElementById('file-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (currentJob.serverMode) await uploadToServer(file);
+      else await analyzeLocally(file);
     });
 
     // =========================================================================
-    // [추후 확장 포인트] 파이썬 엔진이 status.json을 갱신할 때 아래처럼 연결
+    // [7. 저장 버튼 — 서버 모드는 실제 .pptx 다운로드]
     // =========================================================================
-    // setInterval(async () => {
-    //   const res = await fetch('./status.json');
-    //   const state = await res.json();
-    //   if (state.currentAgent !== activeId) selectAgent(state.currentAgent);
-    // }, 500);
+    saveBtn.addEventListener('click', () => {
+      if (currentJob.serverMode) {
+        if (!currentJob.resultFile) return;
+        const url = 'api/download?file=' + encodeURIComponent(currentJob.resultFile);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = currentJob.resultFile;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return;
+      }
+      // 정적 모드: 분석 요약 .txt
+      if (!lastAnalysisReport) return;
+      const projectTitle = getProjectFullTitle();
+      const lines = [
+        `[${getUserHonorific()} · ${projectTitle}]`,
+        `원본 파일명: ${lastAnalysisReport.fileName}`,
+        `유형: ${lastAnalysisReport.fileType}`,
+        `요약: ${lastAnalysisReport.summary}`,
+        `생성 시각: ${new Date().toLocaleString('ko-KR')}`,
+        '',
+        '--- 모듈별 처리 내역 (브라우저 분석 모드) ---',
+        ...AGENTS.map((a) => `- ${a.name} (${a.title}): ${agentObjects[a.id].data.role}`),
+        '',
+        '실제 .pptx 생성은 실행.py 서버 모드에서 가능합니다.'
+      ].join('\n');
+      const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${projectTitle}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // =========================================================================
+    // [8. 시작: 서버 확인 → 없으면 정적 모드]
+    // =========================================================================
+    setMode(false);
+    (async () => {
+      const online = await probeServer();
+      if (!online) {
+        setMode(false);
+        statusEl.textContent = '선택된 파일 없음 · 정적 모드(브라우저 분석)';
+      }
+    })();
   </script>
 </body>
 </html>
