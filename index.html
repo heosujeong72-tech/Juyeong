@@ -99,9 +99,10 @@
       font-size: 12px;
       font-weight: 700;
       color: #475569;
+      min-width: 52px;
       white-space: nowrap;
     }
-    #user-name-input {
+    .user-row input {
       flex: 1;
       padding: 6px 10px;
       border: 1px solid #cbd5e1;
@@ -110,10 +111,17 @@
       color: #0f172a;
       background: #f8fafc;
     }
-    #user-name-input:focus {
+    .user-row input:focus {
       outline: none;
       border-color: #2563eb;
       background: #ffffff;
+    }
+    #project-preview {
+      font-size: 11px;
+      color: #2563eb;
+      font-weight: 700;
+      margin-top: -6px;
+      padding-left: 60px;
     }
 
     /* 파일 업로드 버튼 스타일 */
@@ -286,6 +294,12 @@
       <input type="text" id="user-name-input" placeholder="이름을 입력하세요 (예: 주영)" maxlength="20" />
     </div>
 
+    <div class="user-row">
+      <label for="project-name-input">프로젝트</label>
+      <input type="text" id="project-name-input" placeholder="프로젝트명 (뒤에 날짜 자동 추가)" maxlength="40" />
+    </div>
+    <div id="project-preview">저장 제목: 미지정_20261201</div>
+
     <div class="upload-wrap">
       <div class="upload-box">
         <label class="upload-label" for="file-input">📂 PPT(.pptx) / 엑셀(.xlsx) 넣기</label>
@@ -323,12 +337,36 @@
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script>
     // =========================================================================
-    // [0. 사용자 이름 관리] 입력값 저장 및 사무실 제목·말풍선 연동
+    // [0. 사용자 이름 & 프로젝트명_날짜 관리]
     // =========================================================================
     const userNameInput = document.getElementById('user-name-input');
+    const projectNameInput = document.getElementById('project-name-input');
+    const projectPreviewEl = document.getElementById('project-preview');
     const officeTitleEl = document.getElementById('office-title');
+
     let currentUserName = localStorage.getItem('agent_office_user_name') || '';
+    let currentProjectRaw = localStorage.getItem('agent_office_project_name') || '';
     userNameInput.value = currentUserName;
+    projectNameInput.value = currentProjectRaw;
+
+    function getTodayYYYYMMDD() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}${m}${day}`;
+    }
+
+    function getProjectFullTitle() {
+      const base = currentProjectRaw.trim() || '프로젝트';
+      return `${base}_${getTodayYYYYMMDD()}`;
+    }
+
+    function applyProjectName(raw) {
+      currentProjectRaw = raw.trim();
+      localStorage.setItem('agent_office_project_name', currentProjectRaw);
+      projectPreviewEl.textContent = `저장 제목: ${getProjectFullTitle()}`;
+    }
 
     function getUserHonorific() {
       return currentUserName ? `${currentUserName} 님` : '사용자님';
@@ -350,6 +388,7 @@
     }
 
     userNameInput.addEventListener('input', (e) => applyUserName(e.target.value));
+    projectNameInput.addEventListener('input', (e) => applyProjectName(e.target.value));
 
     // =========================================================================
     // [1. 데이터 설계] 사무실의 모든 캐릭터 정보와 카메라 좌표를 한곳에서 관리
@@ -555,8 +594,9 @@
       agentObjects[agent.id] = { group, armPivot, ring, labelEl, bubbleEl, data: agent };
     });
 
-    // 초기 사용자 이름 반영 (저장된 이름이 있으면 제목·인사말 즉시 갱신)
+    // 초기 사용자 이름·프로젝트명 반영
     applyUserName(currentUserName);
+    applyProjectName(currentProjectRaw);
 
     // =========================================================================
     // [3. 3D ↔ HTML 양방향 동기화 & 카메라 부드러운 이동(Lerp)]
@@ -716,12 +756,13 @@
       relayTimers = [];
     }
 
-    // 결과 저장 버튼 클릭: 분석 결과 리포트(.txt) 다운로드 (백엔드 연결 시 /api/download 호출 가능)
+    // 결과 저장 버튼 클릭: 프로젝트명_YYYYMMDD.txt 로 저장
     saveBtn.addEventListener('click', () => {
       if (!lastAnalysisReport) return;
+      const projectTitle = getProjectFullTitle();
       const lines = [
-        `[${getUserHonorific()} 에이전트 사무실 분석 결과]`,
-        `파일명: ${lastAnalysisReport.fileName}`,
+        `[${getUserHonorific()} · ${projectTitle}]`,
+        `원본 파일명: ${lastAnalysisReport.fileName}`,
         `유형: ${lastAnalysisReport.fileType}`,
         `요약: ${lastAnalysisReport.summary}`,
         `생성 시각: ${new Date().toLocaleString('ko-KR')}`,
@@ -734,7 +775,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `분석결과_${lastAnalysisReport.fileName}.txt`;
+      a.download = `${projectTitle}.txt`;
       document.body.appendChild(a);
       a.click();
       a.remove();
